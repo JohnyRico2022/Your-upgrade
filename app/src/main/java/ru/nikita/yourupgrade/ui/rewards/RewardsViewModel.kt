@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ru.nikita.yourupgrade.data.calculator.AppUsageTracker
 import ru.nikita.yourupgrade.data.local.AppDatabase
 import ru.nikita.yourupgrade.data.model.AchievementType
 import java.time.Instant
@@ -58,7 +59,7 @@ class RewardsViewModel(application: Application) : AndroidViewModel(application)
         val achievements = db.achievementDao().getAllAchievementsSync()
         val totalPoints = db.achievementDao().getTotalAchievementPoints() ?: 0
         val allLogs = db.habitLogDao().getAllLogsSync()
-        val totalUsageDays = db.appUsageDao().getTotalUsageDays()
+        val currentStreak = AppUsageTracker.getCurrentStreak(db)
 
         val categories = mutableListOf<AchievementCategoryUi>()
 
@@ -106,14 +107,13 @@ class RewardsViewModel(application: Application) : AndroidViewModel(application)
             buildCategory(
                 type = AchievementType.APP_USAGE,
                 title = "Постоянный пользователь",
-                description = "Ежедневный заход в приложение",
+                description = "Заходи каждый день подряд",
                 iconEmoji = "📱",
                 thresholds = listOf(7, 21, 60),
                 achievements = achievements,
-                currentProgress = totalUsageDays
+                currentProgress = currentStreak
             )
         )
-
 
         return RewardsUiState(
             categories = categories,

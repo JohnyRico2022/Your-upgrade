@@ -311,11 +311,13 @@ object AchievementChecker {
         todayStr: String,
         newAchievements: MutableList<AchievementEntity>
     ) {
-        val totalUsageDays = db.appUsageDao().getTotalUsageDays()
+
+        val currentStreak = AppUsageTracker.getCurrentStreak(db)
+      //  val totalUsageDays = db.appUsageDao().getTotalUsageDays()
 
         APP_USAGE_THRESHOLDS.forEachIndexed { index, threshold ->
             val level = index + 1
-            if (totalUsageDays >= threshold && !isEarnedGlobal(
+            if (currentStreak >= threshold && !isEarnedGlobal(
                     existingAchievements,
                     newAchievements,
                     AchievementType.APP_USAGE,

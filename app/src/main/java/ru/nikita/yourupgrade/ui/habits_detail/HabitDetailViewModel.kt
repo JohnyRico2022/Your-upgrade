@@ -11,7 +11,6 @@ import ru.nikita.yourupgrade.data.local.entity.HabitLogEntry
 import ru.nikita.yourupgrade.data.local.entity.SkillCategoryEntity
 import ru.nikita.yourupgrade.data.model.CompletionMode
 import ru.nikita.yourupgrade.data.model.HabitType
-import ru.nikita.yourupgrade.data.model.LogStatus
 import ru.nikita.yourupgrade.data.repository.HabitRepository
 import ru.nikita.yourupgrade.ui.habits.DayCompletionStatus
 import ru.nikita.yourupgrade.ui.habits.DayStatusUiItem
@@ -21,6 +20,12 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.WeekFields
+
+// 🆕 Результат определения статуса для одного дня
+data class DayResult(
+    val status: DayCompletionStatus,
+    val completedValue: Float
+)
 
 class HabitDetailViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -81,8 +86,7 @@ class HabitDetailViewModel(application: Application) : AndroidViewModel(applicat
         return if (_weekOffset.value == 0) {
             "Текущая неделя"
         } else {
-            val monday =
-                LocalDate.now().with(DayOfWeek.MONDAY).plusWeeks(_weekOffset.value.toLong())
+            val monday = LocalDate.now().with(DayOfWeek.MONDAY).plusWeeks(_weekOffset.value.toLong())
             val weekNumber = monday.get(WeekFields.ISO.weekOfWeekBasedYear())
             "Неделя $weekNumber"
         }
@@ -94,8 +98,10 @@ class HabitDetailViewModel(application: Application) : AndroidViewModel(applicat
         return "${monday.format(displayDateFormatter)} - ${sunday.format(displayDateFormatter)}"
     }
 
+    /**
+     * Строит список статусов для 7 дней текущей/выбранной недели.
+     */
     fun buildWeekStatuses(habit: HabitEntity, logs: List<HabitLogEntry>): List<DayStatusUiItem> {
-        // ← КЛЮЧЕВОЕ ИСПРАВЛЕНИЕ: используем offset, а не now()
         val monday = LocalDate.now().with(DayOfWeek.MONDAY).plusWeeks(_weekOffset.value.toLong())
         val today = LocalDate.now()
         val dayNames = listOf("ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ", "ВС")
@@ -106,82 +112,187 @@ class HabitDetailViewModel(application: Application) : AndroidViewModel(applicat
 
         val logMap = logs.associateBy { it.date }
 
-        // 🆕 Для недельных: считаем накопленный прогресс
-        var accumulatedValue = 0f
+        // Для недельных: предварительно считаем накопленные значения (один проход)
+        val weeklyAccumulatedByDay = if (habit.type == HabitType.WEEKLY) {
+            precalculateWeeklyAccumulated(monday, logMap, today)
+        } else {
+            emptyMap()
+        }
 
         return (0..6).map { index ->
             val date = monday.plusDays(index.toLong())
             val dateStr = date.format(dateFormatter)
             val log = logMap[dateStr]
 
-            // 🆕 Накапливаем значение для недельных
-            if (habit.type == HabitType.WEEKLY && log != null && !date.isAfter(today)) {
-                accumulatedValue += log.completedValue
-            }
-
-            val status = when {
-                // День ещё не наступил — будущее
-                date.isAfter(today) -> DayCompletionStatus.NOT_CREATED
-
-                // Привычка ещё не была создана на этот день
-                date.isBefore(createdDate) -> DayCompletionStatus.NOT_CREATED
-
-                // Прошлый день, нет записи — пропуск
-                log == null && habit.type == HabitType.DAILY -> DayCompletionStatus.MISSED
-
-                // Прошлый день, нет записи для недельных
-              /*  log == null && habit.type == HabitType.WEEKLY -> {
-                    if (accumulatedValue > 0) DayCompletionStatus.PARTIAL
-                    else DayCompletionStatus.NOT_CREATED
-                }*/
-
-                // 🆕 Измеряемая недельная: проверяем от accumulatedValue
-                habit.completionMode == CompletionMode.MEASURABLE && habit.type == HabitType.WEEKLY -> {
-                    val percent = if (habit.targetValue > 0) {
-                        accumulatedValue / habit.targetValue  // ← от накопленного!
-                    } else 0f
-
-                    when {
-                        percent >= 1.0f -> DayCompletionStatus.DONE
-                        percent >= 0.5f -> DayCompletionStatus.PARTIAL
-                        else -> DayCompletionStatus.PARTIAL
-                    }
-                }
-
-                // 🆕 4. Недельная CHECKABLE: либо выполнено, либо нет
-                habit.type == HabitType.WEEKLY && habit.completionMode == CompletionMode.CHECKABLE -> {
-                    if (accumulatedValue >= 1f) DayCompletionStatus.DONE
-                    else DayCompletionStatus.PARTIAL  // ещё не выполнено
-                }
-
-                // Измеряемая дневная: проверяем от log.completedValue
-                habit.completionMode == CompletionMode.MEASURABLE && habit.type == HabitType.DAILY -> {
-                    val percent = if (habit.targetValue > 0) {
-                        (log?.completedValue ?: 0f) / habit.targetValue
-                    } else 0f
-
-                    when {
-                        percent >= 1.0f -> DayCompletionStatus.DONE
-                        percent >= 0.5f -> DayCompletionStatus.PARTIAL
-                        else -> DayCompletionStatus.MISSED
-                    }
-                }
-
-                else -> DayCompletionStatus.DONE
+            val result = when (habit.type) {
+                HabitType.DAILY -> getDailyStatus(habit, date, log, createdDate, today)
+                HabitType.WEEKLY -> getWeeklyStatus(
+                    habit, date, createdDate, today,
+                    weeklyAccumulatedByDay[dateStr] ?: 0f
+                )
             }
 
             DayStatusUiItem(
                 dayShortName = dayNames[index],
                 date = dateStr,
-                status = status,
-                completedValue = if (habit.type == HabitType.WEEKLY) accumulatedValue else (log?.completedValue
-                    ?: 0f),
+                status = result.status,
+                completedValue = result.completedValue,
                 targetValue = habit.targetValue,
                 isToday = date == today,
                 completionMode = habit.completionMode
             )
         }
     }
+
+    // ═══════════════════════════════════════════════════════════════
+    // ОБЩИЕ ПРОВЕРКИ (применяются к обоим типам)
+    // ═══════════════════════════════════════════════════════════════
+
+    /**
+     * Возвращает null если день "особый" (будущее или до создания).
+     * Иначе возвращает DayResult для дальнейшей обработки по типу.
+     */
+    private fun getCommonStatus(
+        date: LocalDate,
+        createdDate: LocalDate,
+        today: LocalDate
+    ): DayResult? {
+        if (date.isAfter(today)) return DayResult(DayCompletionStatus.NOT_CREATED, 0f)
+        if (date.isBefore(createdDate)) return DayResult(DayCompletionStatus.NOT_CREATED, 0f)
+        return null  // Продолжаем проверять по типу
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // ЕЖЕДНЕВНЫЕ ПРИВЫЧКИ
+    // ═══════════════════════════════════════════════════════════════
+
+    /**
+     * ЕЖЕДНЕВНЫЕ: каждый день независим.
+     * - CHECKABLE: есть запись = DONE, нет = MISSED
+     * - MEASURABLE: проверяем процент от цели за этот день
+     */
+    private fun getDailyStatus(
+        habit: HabitEntity,
+        date: LocalDate,
+        log: HabitLogEntry?,
+        createdDate: LocalDate,
+        today: LocalDate
+    ): DayResult {
+        // Общие проверки
+        getCommonStatus(date, createdDate, today)?.let { return it }
+
+        // Нет записи → пропуск
+        if (log == null) return DayResult(DayCompletionStatus.MISSED, 0f)
+
+        // Штраф начислен
+        if (log.earnedPoints < 0) {
+            return DayResult(DayCompletionStatus.MISSED, log.completedValue)
+        }
+
+        return when (habit.completionMode) {
+            CompletionMode.CHECKABLE -> {
+                DayResult(DayCompletionStatus.DONE, 1f)
+            }
+
+            CompletionMode.MEASURABLE -> {
+                val percent = if (habit.targetValue > 0) {
+                    log.completedValue / habit.targetValue
+                } else 0f
+
+                val status = when {
+                    percent >= 1.0f -> DayCompletionStatus.DONE
+                    percent >= 0.5f -> DayCompletionStatus.PARTIAL
+                    else -> DayCompletionStatus.MISSED
+                }
+                DayResult(status, log.completedValue)
+            }
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // ЕЖЕНЕДЕЛЬНЫЕ ПРИВЫЧКИ
+    // ═══════════════════════════════════════════════════════════════
+
+    /**
+     * ЕЖЕНЕДЕЛЬНЫЕ: накопительный прогресс за неделю.
+     * - CHECKABLE: accum >= 1 = DONE, иначе PARTIAL
+     * - MEASURABLE: percent >= 1 = DONE, > 0 = PARTIAL, 0 = PARTIAL (показываем 0/X)
+     */
+    private fun getWeeklyStatus(
+        habit: HabitEntity,
+        date: LocalDate,
+        createdDate: LocalDate,
+        today: LocalDate,
+        accumulatedValue: Float
+    ): DayResult {
+        // Общие проверки
+        getCommonStatus(date, createdDate, today)?.let { return it }
+
+        return when (habit.completionMode) {
+            CompletionMode.CHECKABLE -> {
+                val status = if (accumulatedValue >= 1f) {
+                    DayCompletionStatus.DONE
+                } else {
+                    DayCompletionStatus.PARTIAL
+                }
+                DayResult(status, accumulatedValue)
+            }
+
+            CompletionMode.MEASURABLE -> {
+                val percent = if (habit.targetValue > 0) {
+                    accumulatedValue / habit.targetValue
+                } else 0f
+
+                val status = when {
+                    percent >= 1.0f -> DayCompletionStatus.DONE
+                    percent > 0f -> DayCompletionStatus.PARTIAL
+                    else -> DayCompletionStatus.PARTIAL  // 0/X тоже показываем
+                }
+                DayResult(status, accumulatedValue)
+            }
+        }
+    }
+
+    /**
+     * Предварительный подсчёт накопленного прогресса за неделю.
+     * Один проход по логам + заполнение дней между отметками.
+     * Возвращает Map<дата, накопленное значение на конец этого дня>
+     */
+    private fun precalculateWeeklyAccumulated(
+        monday: LocalDate,
+        logMap: Map<String, HabitLogEntry>,
+        today: LocalDate
+    ): Map<String, Float> {
+        val result = mutableMapOf<String, Float>()
+        var accumulated = 0f
+
+        // Проходим по всем 7 дням недели
+        for (dayOffset in 0..6) {
+            val date = monday.plusDays(dayOffset.toLong())
+
+            // Не учитываем дни в будущем
+            if (date.isAfter(today)) {
+                break
+            }
+
+            val dateStr = date.format(dateFormatter)
+            val log = logMap[dateStr]
+
+            // Если есть запись с положительными баллами — добавляем к накоплению
+            if (log != null && log.earnedPoints >= 0) {
+                accumulated += log.completedValue
+            }
+
+            // Сохраняем текущее накопленное значение для этого дня
+            result[dateStr] = accumulated
+        }
+
+        return result
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // ДРУГИЕ МЕТОДЫ (без изменений)
+    // ═══════════════════════════════════════════════════════════════
 
     fun renameHabit(newName: String) {
         viewModelScope.launch {

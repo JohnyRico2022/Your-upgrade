@@ -14,4 +14,8 @@ interface AppUsageDao {
 
     @Query("SELECT COUNT(*) FROM app_usage")
     suspend fun getTotalUsageDays(): Int
+
+    // Только даты, отсортированные по убыванию
+    @Query("SELECT date FROM app_usage ORDER BY date DESC")
+    suspend fun getAllUsageDates(): List<String>
 }
