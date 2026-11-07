@@ -54,10 +54,12 @@ object PointsCalculator {
 
             CompletionMode.MEASURABLE -> {
                 val percent = if (targetValue > 0) completedValue / targetValue else 0f
+                // 🆕 Только положительные значения — штрафы отдельно через PenaltyChecker
                 when {
                     percent >= 1.0f -> 2.0f
-                    percent >= 0.5f -> (percent * 200).roundToInt() / 100f  // пропорционально 1-2
-                    else -> -0.5f
+                    percent >= 0.5f -> (percent * 200).roundToInt() / 100f
+                    percent > 0f -> (percent * 200).roundToInt() / 100f  // 🆕 даже < 50% даёт прогресс
+                    else -> 0f  // 🆕 было -0.5f, стало 0
                 }
             }
         }

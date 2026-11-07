@@ -11,6 +11,7 @@ import ru.nikita.yourupgrade.data.local.entity.HabitLogEntry
 import ru.nikita.yourupgrade.data.local.entity.SkillCategoryEntity
 import ru.nikita.yourupgrade.data.model.CompletionMode
 import ru.nikita.yourupgrade.data.model.HabitType
+import ru.nikita.yourupgrade.data.model.LogStatus
 import ru.nikita.yourupgrade.data.repository.HabitRepository
 import ru.nikita.yourupgrade.ui.habits.DayCompletionStatus
 import ru.nikita.yourupgrade.ui.habits.DayStatusUiItem
@@ -86,7 +87,8 @@ class HabitDetailViewModel(application: Application) : AndroidViewModel(applicat
         return if (_weekOffset.value == 0) {
             "Текущая неделя"
         } else {
-            val monday = LocalDate.now().with(DayOfWeek.MONDAY).plusWeeks(_weekOffset.value.toLong())
+            val monday =
+                LocalDate.now().with(DayOfWeek.MONDAY).plusWeeks(_weekOffset.value.toLong())
             val weekNumber = monday.get(WeekFields.ISO.weekOfWeekBasedYear())
             "Неделя $weekNumber"
         }
@@ -243,10 +245,11 @@ class HabitDetailViewModel(application: Application) : AndroidViewModel(applicat
                     accumulatedValue / habit.targetValue
                 } else 0f
 
+                // 🆕 Единая логика с ежедневными
                 val status = when {
-                    percent >= 1.0f -> DayCompletionStatus.DONE
-                    percent > 0f -> DayCompletionStatus.PARTIAL
-                    else -> DayCompletionStatus.PARTIAL  // 0/X тоже показываем
+                    percent >= 1.0f -> DayCompletionStatus.DONE        // 100%+ → зелёный
+                    percent >= 0.5f -> DayCompletionStatus.PARTIAL     // 50-99% → жёлтый
+                    else -> DayCompletionStatus.MISSED                 // 0-49% → красный
                 }
                 DayResult(status, accumulatedValue)
             }
@@ -266,11 +269,9 @@ class HabitDetailViewModel(application: Application) : AndroidViewModel(applicat
         val result = mutableMapOf<String, Float>()
         var accumulated = 0f
 
-        // Проходим по всем 7 дням недели
         for (dayOffset in 0..6) {
             val date = monday.plusDays(dayOffset.toLong())
 
-            // Не учитываем дни в будущем
             if (date.isAfter(today)) {
                 break
             }
@@ -278,12 +279,12 @@ class HabitDetailViewModel(application: Application) : AndroidViewModel(applicat
             val dateStr = date.format(dateFormatter)
             val log = logMap[dateStr]
 
-            // Если есть запись с положительными баллами — добавляем к накоплению
-            if (log != null && log.earnedPoints >= 0) {
+            // 🆕 Для WEEKLY: исключаем только штрафные записи (LogStatus.MISSED)
+            // Обычные отметки считаем независимо от earnedPoints
+            if (log != null && log.status != LogStatus.MISSED) {
                 accumulated += log.completedValue
             }
 
-            // Сохраняем текущее накопленное значение для этого дня
             result[dateStr] = accumulated
         }
 
@@ -310,5 +311,188 @@ class HabitDetailViewModel(application: Application) : AndroidViewModel(applicat
         viewModelScope.launch {
             repository.updateHabit(updatedHabit)
         }
+    }
+
+
+    /**
+     * Считает текущую серию и рекорд для привычки.
+     * Для DAILY: считает дни подряд
+     * Для WEEKLY: считает недели подряд
+     */
+    suspend fun calculateHabitStreak(habit: HabitEntity): Pair<Int, Int> {
+        return when (habit.type) {
+            HabitType.DAILY -> calculateDailyStreak(habit)
+            HabitType.WEEKLY -> calculateWeeklyStreak(habit)
+        }
+    }
+
+    /**
+     * ЕЖЕДНЕВНЫЕ: считаем дни подряд
+     */
+    private suspend fun calculateDailyStreak(habit: HabitEntity): Pair<Int, Int> {
+        val allLogs = db.habitLogDao().getAllLogsSync()
+        val habitLogs = allLogs.filter { it.habitId == habit.id && it.earnedPoints >= 0 }
+
+        if (habitLogs.isEmpty()) return Pair(0, 0)
+
+        val createdDate = Instant.ofEpochMilli(habit.createdAt)
+            .atZone(ZoneId.systemDefault())
+            .toLocalDate()
+
+        val today = LocalDate.now()
+        val logMap = habitLogs.associateBy { it.date }
+
+        // Считаем текущую серию (от сегодня назад)
+        var currentStreak = 0
+        var checkDate = today
+
+        while (!checkDate.isBefore(createdDate)) {
+            val dateStr = checkDate.format(dateFormatter)
+            val log = logMap[dateStr]
+
+            val isDone = when {
+                log == null -> false
+                log.earnedPoints < 0 -> false
+                habit.completionMode == CompletionMode.MEASURABLE -> {
+                    val percent = if (habit.targetValue > 0) {
+                        log.completedValue / habit.targetValue
+                    } else 0f
+                    percent >= 0.5f
+                }
+                else -> true
+            }
+
+            if (isDone) {
+                currentStreak++
+                checkDate = checkDate.minusDays(1)
+            } else {
+                break
+            }
+        }
+
+        // Считаем максимальную серию за всё время
+        var maxStreak = 0
+        var tempStreak = 0
+        checkDate = createdDate
+
+        while (!checkDate.isAfter(today)) {
+            val dateStr = checkDate.format(dateFormatter)
+            val log = logMap[dateStr]
+
+            val isDone = when {
+                log == null -> false
+                log.earnedPoints < 0 -> false
+                habit.completionMode == CompletionMode.MEASURABLE -> {
+                    val percent = if (habit.targetValue > 0) {
+                        log.completedValue / habit.targetValue
+                    } else 0f
+                    percent >= 0.5f
+                }
+                else -> true
+            }
+
+            if (isDone) {
+                tempStreak++
+                maxStreak = maxOf(maxStreak, tempStreak)
+            } else {
+                tempStreak = 0
+            }
+
+            checkDate = checkDate.plusDays(1)
+        }
+
+        return Pair(currentStreak, maxStreak)
+    }
+
+    /**
+     * ЕЖЕНЕДЕЛЬНЫЕ: считаем недели подряд
+     */
+    private suspend fun calculateWeeklyStreak(habit: HabitEntity): Pair<Int, Int> {
+        val allLogs = db.habitLogDao().getAllLogsSync()
+
+        // 🆕 Берём ВСЕ записи, включая старые с отрицательными баллами
+        // Фильтр по статусу будет внутри, при расчёте прогресса
+        val habitLogs = allLogs.filter { it.habitId == habit.id }
+
+        android.util.Log.d("WeeklyStreak", "Всего логов для привычки: ${habitLogs.size}")
+
+        if (habitLogs.isEmpty()) return Pair(0, 0)
+
+        val createdDate = Instant.ofEpochMilli(habit.createdAt)
+            .atZone(ZoneId.systemDefault())
+            .toLocalDate()
+
+        val today = LocalDate.now()
+
+        // Группируем логи по неделям
+        val logsByWeek = habitLogs.groupBy { log ->
+            LocalDate.parse(log.date, dateFormatter).with(DayOfWeek.MONDAY)
+        }
+
+        // Для каждой недели считаем сумму ТОЛЬКО обычных записей (не штрафов)
+        val weekResults = mutableMapOf<LocalDate, Float>()
+        for ((weekMonday, weekLogs) in logsByWeek) {
+            val weekTotal = weekLogs
+                .filter { it.status != LogStatus.MISSED }  // 🆕 исключаем только штрафы
+                .sumOf { it.completedValue.toDouble() }
+                .toFloat()
+            weekResults[weekMonday] = weekTotal
+            android.util.Log.d("WeeklyStreak", "Неделя $weekMonday: $weekTotal (записей: ${weekLogs.size}, без штрафов: ${weekLogs.count { it.status != LogStatus.MISSED }})")
+        }
+
+        // ... остальной код без изменений ...
+
+        fun isWeekDone(weekMonday: LocalDate): Boolean {
+            val weekTotal = weekResults[weekMonday] ?: 0f
+            return when (habit.completionMode) {
+                CompletionMode.CHECKABLE -> weekTotal >= 1f
+                CompletionMode.MEASURABLE -> {
+                    val percent = if (habit.targetValue > 0) {
+                        weekTotal / habit.targetValue
+                    } else 0f
+                    percent >= 0.5f
+                }
+            }
+        }
+
+        // ТЕКУЩАЯ СЕРИЯ
+        var currentStreak = 0
+        var checkWeek = today.with(DayOfWeek.MONDAY)
+        val firstWeek = createdDate.with(DayOfWeek.MONDAY)
+
+        if (!isWeekDone(checkWeek)) {
+            checkWeek = checkWeek.minusWeeks(1)
+        }
+
+        while (!checkWeek.isBefore(firstWeek)) {
+            if (isWeekDone(checkWeek)) {
+                currentStreak++
+                checkWeek = checkWeek.minusWeeks(1)
+            } else {
+                break
+            }
+        }
+
+        android.util.Log.d("WeeklyStreak", "Текущая серия: $currentStreak")
+
+        // МАКСИМАЛЬНАЯ СЕРИЯ
+        var maxStreak = 0
+        var tempStreak = 0
+        checkWeek = firstWeek
+        val lastWeek = today.with(DayOfWeek.MONDAY)
+
+        while (!checkWeek.isAfter(lastWeek)) {
+            if (isWeekDone(checkWeek)) {
+                tempStreak++
+                maxStreak = maxOf(maxStreak, tempStreak)
+            } else {
+                tempStreak = 0
+            }
+            checkWeek = checkWeek.plusWeeks(1)
+        }
+
+        android.util.Log.d("WeeklyStreak", "Максимальная серия: $maxStreak")
+
+        return Pair(currentStreak, maxStreak)
     }
 }

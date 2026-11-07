@@ -143,9 +143,54 @@ class HabitDetailFragment : Fragment() {
 
                         if (habit.type == HabitType.WEEKLY)
                             binding.tvWeekSummary.visibility = GONE
+
+
+
+                        // 🆕 Отображаем стрик
+                        val (currentStreak, maxStreak) = viewModel.calculateHabitStreak(habit)
+                        binding.tvCurrentStreak.text = currentStreak.toString()
+                        binding.tvMaxStreak.text = maxStreak.toString()
+
+                        // 🆕 Правильное склонение в зависимости от типа привычки
+                        val unitWord = when (habit.type) {
+                            HabitType.DAILY -> getDayWord(currentStreak)
+                            HabitType.WEEKLY -> getWeekWord(currentStreak)
+                        }
+                        binding.tvCurrentStreakLabel.text = "Текущий: $unitWord"
+
+                        val maxUnitWord = when (habit.type) {
+                            HabitType.DAILY -> getDayWord(maxStreak)
+                            HabitType.WEEKLY -> getWeekWord(maxStreak)
+                        }
+                        binding.tvMaxStreakLabel.text = "Рекорд: $maxUnitWord"
+
                     }
                 }.collect { }
             }
+        }
+    }
+
+    private fun getDayWord(count: Int): String {
+        val lastDigit = count % 10
+        val lastTwoDigits = count % 100
+
+        return when {
+            lastTwoDigits in 12..14 -> "дней"
+            lastDigit == 1 -> "день"
+            lastDigit in 2..4 -> "дня"
+            else -> "дней"
+        }
+    }
+
+    private fun getWeekWord(count: Int): String {
+        val lastDigit = count % 10
+        val lastTwoDigits = count % 100
+
+        return when {
+            lastTwoDigits in 12..14 -> "недель"
+            lastDigit == 1 -> "неделя"
+            lastDigit in 2..4 -> "недели"
+            else -> "недель"
         }
     }
 
