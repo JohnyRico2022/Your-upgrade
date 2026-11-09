@@ -7,15 +7,11 @@ import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.fragment.app.DialogFragment
-import androidx.recyclerview.widget.LinearLayoutManager
-import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import ru.nikita.yourupgrade.R
 import ru.nikita.yourupgrade.data.local.entity.SkillCategoryEntity
 import ru.nikita.yourupgrade.data.model.CompletionMode
 import ru.nikita.yourupgrade.data.model.HabitType
 import ru.nikita.yourupgrade.databinding.DialogAddHabitBinding
-import ru.nikita.yourupgrade.ui.user.CategoryAdapter
-import ru.nikita.yourupgrade.util.UnitsHelper
 
 class AddHabitDialogFragment : DialogFragment() {
 
@@ -23,8 +19,13 @@ class AddHabitDialogFragment : DialogFragment() {
     private val binding get() = _binding!!
     private var selectedCategoryId: Long = -1L
     private lateinit var categoryAdapter: CategorySelectorAdapter
-    var onHabitCreated: ((String, Long, HabitType, CompletionMode, Float, String) -> Unit)? = null
     private var categories: List<SkillCategoryEntity> = emptyList()
+
+    var onHabitCreated: ((
+        name: String, categoryId: Long, type: HabitType,
+        completionMode: CompletionMode, targetValue: Float,
+        unit: String, description: String
+    ) -> Unit)? = null
 
     fun setCategories(categories: List<SkillCategoryEntity>) {
         this.categories = categories
@@ -42,7 +43,7 @@ class AddHabitDialogFragment : DialogFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-          dialog?.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog?.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
         setupCategories()
         setupModeRadioGroup()
@@ -65,20 +66,21 @@ class AddHabitDialogFragment : DialogFragment() {
         binding.spinnerCategory.adapter = adapter
 
         // Обработчик выбора
-        binding.spinnerCategory.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(
-                parent: android.widget.AdapterView<*>?,
-                view: View?,
-                position: Int,
-                id: Long
-            ) {
-                selectedCategoryId = categories[position].id
-            }
+        binding.spinnerCategory.onItemSelectedListener =
+            object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(
+                    parent: android.widget.AdapterView<*>?,
+                    view: View?,
+                    position: Int,
+                    id: Long
+                ) {
+                    selectedCategoryId = categories[position].id
+                }
 
-            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {
-                // Ничего не делаем
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {
+                    // Ничего не делаем
+                }
             }
-        }
 
         // Выбираем первую категорию по умолчанию
         selectedCategoryId = categories[0].id
@@ -110,19 +112,20 @@ class AddHabitDialogFragment : DialogFragment() {
             return
         }
 
+        val description = binding.etDescription.text.toString().trim()
+
         if (selectedCategoryId == -1L) {
             Toast.makeText(requireContext(), "Выберите категорию", Toast.LENGTH_SHORT).show()
             return
         }
 
-        // 🆕 Читаем RadioButton
         val type = if (binding.radioDaily.isChecked) HabitType.DAILY else HabitType.WEEKLY
-        val mode = if (binding.radioCheckable.isChecked) CompletionMode.CHECKABLE else CompletionMode.MEASURABLE
+        val mode =
+            if (binding.radioCheckable.isChecked) CompletionMode.CHECKABLE else CompletionMode.MEASURABLE
 
         var targetValue = 1f
         var unit = ""
 
-        // 🆕 Для измеряемых привычек — цель и единица
         if (mode == CompletionMode.MEASURABLE) {
             val targetText = binding.etTargetValue.text.toString()
             if (targetText.isBlank()) {
@@ -136,11 +139,19 @@ class AddHabitDialogFragment : DialogFragment() {
                 return
             }
 
-            // 🆕 Единица измерения — свободный ввод
             unit = binding.etUnit.text.toString().trim()
         }
 
-        onHabitCreated?.invoke(name, selectedCategoryId, type, mode, targetValue, unit)
+        onHabitCreated?.invoke(
+            name,
+            selectedCategoryId,
+            type,
+            mode,
+            targetValue,
+            unit,
+            description
+        )
+
         dismiss()
     }
 
@@ -156,6 +167,4 @@ class AddHabitDialogFragment : DialogFragment() {
         super.onDestroyView()
         _binding = null
     }
-
-
 }

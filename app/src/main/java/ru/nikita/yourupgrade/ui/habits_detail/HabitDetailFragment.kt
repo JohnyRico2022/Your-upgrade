@@ -1,5 +1,6 @@
 package ru.nikita.yourupgrade.ui.habits_detail
 
+import android.graphics.Typeface
 import android.os.Bundle
 import android.view.GestureDetector
 import android.view.LayoutInflater
@@ -92,6 +93,12 @@ class HabitDetailFragment : Fragment() {
                             showHabitMenu()
                         }
 
+                        /** Описание */
+                        val description = habit.description.ifEmpty {
+                            getString(R.string.habit_detail_default_description)
+                        }
+                        binding.tvDescription.text = description
+
                         /** Диапазон дат */
                         binding.tvWeekRange.text = viewModel.getWeekRangeLabel()
 
@@ -143,7 +150,6 @@ class HabitDetailFragment : Fragment() {
 
                         if (habit.type == HabitType.WEEKLY)
                             binding.tvWeekSummary.visibility = GONE
-
 
 
                         // 🆕 Отображаем стрик
@@ -229,11 +235,12 @@ class HabitDetailFragment : Fragment() {
                 this.currentCategoryId = habit.categoryId
                 this.categories = categories
 
-                onHabitUpdated = { newName, newCategoryId ->
+                onHabitUpdated = { newName, newCategoryId, newDescription ->
                     viewModel.updateHabit(
                         habit.copy(
                             name = newName,
-                            categoryId = newCategoryId
+                            categoryId = newCategoryId,
+                            description = newDescription
                         )
                     )
                 }

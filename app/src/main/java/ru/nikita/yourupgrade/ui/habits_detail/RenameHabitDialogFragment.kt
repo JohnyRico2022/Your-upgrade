@@ -15,12 +15,13 @@ class RenameHabitDialogFragment : DialogFragment() {
     private var _binding: DialogRenameHabitBinding? = null
     private val binding get() = _binding!!
 
-    // Входные данные
     var habitName: String = ""
     var currentCategoryId: Long = -1L
+    var habitDescription: String = ""
     var categories: List<SkillCategoryEntity> = emptyList()
 
-    var onHabitUpdated: ((newName: String, newCategoryId: Long) -> Unit)? = null
+    var onHabitUpdated: ((newName: String, newCategoryId: Long, newDescription: String) -> Unit)? =
+        null
 
     private var selectedCategoryId: Long = -1L
 
@@ -43,11 +44,11 @@ class RenameHabitDialogFragment : DialogFragment() {
     }
 
     private fun setupUI() {
-        // Название
         binding.etHabitName.setText(habitName)
-        binding.etHabitName.setSelection(habitName.length)  // Курсор в конец
+        binding.etHabitName.setSelection(habitName.length)
 
-        // Категории
+        binding.etHabitDescription.setText(habitDescription)
+
         val adapter = ArrayAdapter(
             requireContext(),
             android.R.layout.simple_spinner_item,
@@ -56,7 +57,6 @@ class RenameHabitDialogFragment : DialogFragment() {
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         binding.spinnerCategory.adapter = adapter
 
-        // Выбрать текущую категорию
         val currentIndex = categories.indexOfFirst { it.id == currentCategoryId }
         if (currentIndex >= 0) {
             binding.spinnerCategory.setSelection(currentIndex)
@@ -91,7 +91,13 @@ class RenameHabitDialogFragment : DialogFragment() {
                 return@setOnClickListener
             }
 
-            onHabitUpdated?.invoke(newName, selectedCategoryId)
+            val newDescription = binding.etHabitDescription.text.toString().trim()
+            if (newDescription.isBlank()) {
+                binding.etHabitDescription.error = "Введите описание привычки"
+                return@setOnClickListener
+            }
+
+            onHabitUpdated?.invoke(newName, selectedCategoryId, newDescription)
             dismiss()
         }
     }

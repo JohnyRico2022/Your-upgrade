@@ -17,5 +17,6 @@ data class HabitEntity(
     val weeklyTarget: Int = 1,
     val unit: String = "",
     val isActive: Boolean = true,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val description: String = ""
 )

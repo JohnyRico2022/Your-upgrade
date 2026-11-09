@@ -146,7 +146,8 @@ class HabitsViewModel(application: Application) : AndroidViewModel(application) 
         type: HabitType,
         completionMode: CompletionMode,
         targetValue: Float,
-        unit: String
+        unit: String,
+        description: String
     ) {
         viewModelScope.launch {
             val habit = HabitEntity(
@@ -155,7 +156,8 @@ class HabitsViewModel(application: Application) : AndroidViewModel(application) 
                 type = type,
                 completionMode = completionMode,
                 targetValue = if (completionMode == CompletionMode.CHECKABLE) 1f else targetValue,
-                unit = unit
+                unit = unit,
+                description = description
             )
             repository.insertHabit(habit)
         }

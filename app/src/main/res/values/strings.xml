@@ -36,6 +36,12 @@
     <string name="habit_detail_mode_checkable">Отмечаемая привычка</string>
     <string name="habit_detail_mode_measurable_format">Цель: %1$d %2$s</string>
 
+    <!-- Описание привычки -->
+    <string name="habit_detail_description_title">Описание</string>
+    <string name="habit_detail_default_description">Чтобы становиться лучше день ото дня!</string>
+    <string name="add_habit_description_label">Для чего эта привычка?</string>
+    <string name="add_habit_description_hint">Например: чтобы быть энергичнее и здоровее</string>
+
     <!-- Экран Подробности привычки: Статистика недели -->
     <string name="habit_detail_week_summary_header">Выполнено</string>
     <plurals name="habit_detail_week_summary_format">

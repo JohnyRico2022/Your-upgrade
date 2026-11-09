@@ -55,7 +55,6 @@ class HabitsFragment : Fragment() {
         setupFab()
         observeData()
 
-        // 🆕 Подписываемся на ачивки
         viewModel.onAchievementsEarned = { achievements ->
             showAchievementDialog(achievements)
         }
@@ -196,8 +195,8 @@ class HabitsFragment : Fragment() {
             val dialog = AddHabitDialogFragment().apply {
                 setCategories(categories)  // 🆕 Передаём категории
 
-                onHabitCreated = { name, categoryId, type, mode, target, unit ->
-                    viewModel.addHabit(name, categoryId, type, mode, target, unit)
+                onHabitCreated = { name, categoryId, type, mode, target, unit, description ->
+                    viewModel.addHabit(name, categoryId, type, mode, target, unit, description)
                 }
             }
             dialog.show(childFragmentManager, "add_habit")
