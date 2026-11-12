@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ru.nikita.yourupgrade.data.calculator.PointsCalculator
 import ru.nikita.yourupgrade.data.local.AppDatabase
 import ru.nikita.yourupgrade.data.model.CompletionMode
 import java.time.DayOfWeek
@@ -17,6 +18,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.WeekFields
 import ru.nikita.yourupgrade.data.model.HabitType
+import ru.nikita.yourupgrade.data.model.LogStatus
 
 class WeekStatsViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -65,13 +67,12 @@ class WeekStatsViewModel(application: Application) : AndroidViewModel(applicatio
         return _weekStart.value.isBefore(currentWeekStart)
     }
 
-    // 🆕 Выбор дня
+    // Выбор дня
     fun selectDay(index: Int) {
-        Log.d("MyLog", "selectDay: $index")
         _uiState.value = _uiState.value.copy(selectedDayIndex = index)
     }
 
-    // 🆕 Загрузка статистики за неделю
+    // Загрузка статистики за неделю
     private fun loadWeekStats() {
         viewModelScope.launch {
             val state = withContext(Dispatchers.IO) {
@@ -168,16 +169,37 @@ class WeekStatsViewModel(application: Application) : AndroidViewModel(applicatio
             )
         }
 
-//        val dailyHabitsIds = allHabits.filter { it.type == HabitType.DAILY }.map { it.id }.toSet()
-//        val weeklyHabitsIds = allHabits.filter { it.type == HabitType.WEEKLY }.map { it.id }.toSet()
-
         var dailyPoints = 0f
         var weeklyPoints = 0f
+
+        val weeklyLogsByHabit = weekLogs
+            .filter { it.habitId in weeklyHabitsIds }
+            .groupBy { it.habitId }
+
+        for ((habitId, habitLogs) in weeklyLogsByHabit) {
+            val habit = allHabits.find { it.id == habitId } ?: continue
+
+            // Сумма за неделю (без штрафных записей)
+            val weekTotal = habitLogs
+                .filter { it.status != LogStatus.MISSED }
+                .sumOf { it.completedValue.toDouble() }
+                .toFloat()
+
+            // Баллы по итогам недели
+            val weekPoints = PointsCalculator.calculatePoints(
+                completionMode = habit.completionMode,
+                completedValue = weekTotal,
+                targetValue = habit.targetValue,
+                habitType = HabitType.WEEKLY
+            )
+
+            weeklyPoints += weekPoints
+        }
 
         for (log in weekLogs) {
             when (log.habitId) {
                 in dailyHabitsIds -> dailyPoints += log.earnedPoints
-                in weeklyHabitsIds -> weeklyPoints += log.earnedPoints
+                //in weeklyHabitsIds -> weeklyPoints += log.earnedPoints
             }
         }
 

@@ -58,7 +58,7 @@ object PointsCalculator {
                 when {
                     percent >= 1.0f -> 2.0f
                     percent >= 0.5f -> (percent * 200).roundToInt() / 100f
-                    percent > 0f -> (percent * 200).roundToInt() / 100f  // 🆕 даже < 50% даёт прогресс
+                 //   percent > 0f -> (percent * 200).roundToInt() / 100f  // 🆕 даже < 50% даёт прогресс
                     else -> 0f  // 🆕 было -0.5f, стало 0
                 }
             }

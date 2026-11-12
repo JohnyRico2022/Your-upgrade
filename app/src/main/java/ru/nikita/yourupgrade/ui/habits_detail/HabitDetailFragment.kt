@@ -162,7 +162,7 @@ class HabitDetailFragment : Fragment() {
                             HabitType.DAILY -> getDayWord(currentStreak)
                             HabitType.WEEKLY -> getWeekWord(currentStreak)
                         }
-                        binding.tvCurrentStreakLabel.text = "Текущий: $unitWord"
+                        binding.tvCurrentStreakLabel.text = "Текущая: $unitWord"
 
                         val maxUnitWord = when (habit.type) {
                             HabitType.DAILY -> getDayWord(maxStreak)
