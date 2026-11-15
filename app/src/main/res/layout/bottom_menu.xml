@@ -17,7 +17,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <ru.nikita.yourupgrade.ui.common.BottomMenuItem
+        <ru.nikita.yourupgrade.ui.menu.BottomMenuItem
             android:id="@+id/tabHabits"
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -26,7 +26,7 @@
             app:hintText="Задачи"
             app:icon="@drawable/ic_checklist_24" />
 
-        <ru.nikita.yourupgrade.ui.common.BottomMenuItem
+        <ru.nikita.yourupgrade.ui.menu.BottomMenuItem
             android:id="@+id/tabHistory"
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -35,7 +35,7 @@
             app:hintText="История"
             app:icon="@drawable/ic_calendar_24" />
 
-        <ru.nikita.yourupgrade.ui.common.BottomMenuItem
+        <ru.nikita.yourupgrade.ui.menu.BottomMenuItem
             android:id="@+id/free"
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -43,7 +43,7 @@
             android:padding="14dp"
             app:hintText="" />
 
-        <ru.nikita.yourupgrade.ui.common.BottomMenuItem
+        <ru.nikita.yourupgrade.ui.menu.BottomMenuItem
             android:id="@+id/tabRewards"
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -52,7 +52,7 @@
             app:hintText="Награды"
             app:icon="@drawable/ic_star_24" />
 
-        <ru.nikita.yourupgrade.ui.common.BottomMenuItem
+        <ru.nikita.yourupgrade.ui.menu.BottomMenuItem
             android:id="@+id/tabSettings"
             android:layout_width="0dp"
             android:layout_height="match_parent"

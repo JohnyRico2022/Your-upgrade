@@ -32,7 +32,7 @@
         app:layout_constraintBottom_toBottomOf="@+id/bottomNavigation" />
 
     <!-- Нижняя навигация -->
-    <ru.nikita.yourupgrade.ui.common.BottomMenu
+    <ru.nikita.yourupgrade.ui.menu.BottomMenu
         android:id="@+id/bottomNavigation"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

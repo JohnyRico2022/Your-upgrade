@@ -1,4 +1,4 @@
-package ru.nikita.yourupgrade.ui.common
+package ru.nikita.yourupgrade.ui.menu
 
 import android.content.Context
 import android.util.AttributeSet

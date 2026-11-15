@@ -1,9 +1,11 @@
 package ru.nikita.yourupgrade.data.calculator
 
 import android.content.Context
+import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -373,4 +375,61 @@ object AchievementChecker {
 
         return true
     }
+
+
+    /**
+     * Проверяет, все ли ежедневные привычки выполнены за сегодня.
+     * Проверяются и CHECKABLE, и MEASURABLE.
+     */
+    suspend fun isTodayFullDay(context: Context): Boolean {
+        val db = AppDatabase.getDatabase(context)
+        val today = LocalDate.now()
+        val todayStr = today.format(dateFormatter)
+
+        val allHabits = db.habitDao().getAllHabitsSync()
+        val dailyHabits = allHabits.filter {
+            it.type == HabitType.DAILY && it.isActive
+        }
+
+        if (dailyHabits.isEmpty()) return false
+
+        // Активные сегодня привычки (созданные не позже сегодня)
+        val activeHabits = dailyHabits.filter { habit ->
+            val createdDate = Instant.ofEpochMilli(habit.createdAt)
+                .atZone(ZoneId.systemDefault()).toLocalDate()
+            !createdDate.isAfter(today)
+        }
+
+        if (activeHabits.isEmpty()) return false
+
+        val allLogs = db.habitLogDao().getAllLogsSync()
+        val todayLogs = allLogs.filter { it.date == todayStr }
+
+        return activeHabits.all { habit ->
+            val habitLog = todayLogs.find { it.habitId == habit.id }
+
+            val isDone = when {
+                habitLog == null -> {
+                    false
+                }
+
+                habitLog.earnedPoints < 0 -> {
+                    false
+                }
+
+                //todo проверить этот метод
+                habit.completionMode == CompletionMode.MEASURABLE -> {
+                    val percent = if (habit.targetValue > 0) {
+                        habitLog.completedValue / habit.targetValue
+                    } else 0f
+                    val done = percent >= 0.5f
+                    done
+                }
+                else -> true
+            }
+
+            isDone
+        }
+    }
+
 }

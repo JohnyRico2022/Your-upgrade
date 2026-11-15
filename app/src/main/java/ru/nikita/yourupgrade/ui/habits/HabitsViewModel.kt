@@ -32,6 +32,10 @@ class HabitsViewModel(application: Application) : AndroidViewModel(application) 
     private val _selectedDate = MutableStateFlow(LocalDate.now())
     val selectedDate: StateFlow<LocalDate> = _selectedDate.asStateFlow()
     var onAchievementsEarned: ((List<AchievementEntity>) -> Unit)? = null
+
+    private val _fullDayEvent = MutableStateFlow(false)
+    val fullDayEvent: StateFlow<Boolean> = _fullDayEvent.asStateFlow()
+
     val dailyHabits: Flow<List<HabitEntity>>
     val weeklyHabits: Flow<List<HabitEntity>>
     val categories: Flow<List<SkillCategoryEntity>>
@@ -40,7 +44,6 @@ class HabitsViewModel(application: Application) : AndroidViewModel(application) 
         repository.getLogsForDate(date.format(dateFormatter))
     }
 
-    // 🆕 Логи за текущую неделю — для еженедельных
     val logsForWeek: Flow<List<HabitLogEntry>> = _selectedDate.flatMapLatest { date ->
         val monday = date.with(DayOfWeek.MONDAY)
         val sunday = monday.plusDays(6)
@@ -85,6 +88,10 @@ class HabitsViewModel(application: Application) : AndroidViewModel(application) 
                 repository.markHabitDone(habitId, dateStr, points, targetValue)
 
                 checkHabitAchievements()
+
+
+                // 🆕 Проверяем полный день
+                checkFullDay()
             }
         }
     }
@@ -128,7 +135,31 @@ class HabitsViewModel(application: Application) : AndroidViewModel(application) 
             }
 
             checkHabitAchievements()
+
+            // 🆕 Проверяем полный день
+            checkFullDay()
         }
+    }
+
+    // 🆕 Проверка полного дня
+    private fun checkFullDay() {
+        val todayStr = LocalDate.now().format(dateFormatter)
+        val selectedStr = _selectedDate.value.format(dateFormatter)
+
+        // Проверяем только если отметка сделана за сегодня
+        if (todayStr != selectedStr) return
+
+        viewModelScope.launch {
+            val isFull = AchievementChecker.isTodayFullDay(getApplication())
+            if (isFull) {
+                _fullDayEvent.value = true
+            }
+        }
+    }
+
+    // 🆕 Сброс события (вызывается после показа тоста)
+    fun clearFullDayEvent() {
+        _fullDayEvent.value = false
     }
 
     // Вызов проверки ачивок после отметки

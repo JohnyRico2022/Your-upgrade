@@ -5,6 +5,7 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -230,6 +231,21 @@ class HabitsFragment : Fragment() {
                         weeklyAdapter.submitList(uiItems)
                         binding.tvEmptyWeekly.visibility =
                             if (uiItems.isEmpty()) View.VISIBLE else View.GONE
+                    }
+                }
+
+                launch {
+                    viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                        viewModel.fullDayEvent.collect { isFullDay ->
+                            if (isFullDay) {
+                                Toast.makeText(
+                                    requireContext(),
+                                    "🎉 Все привычки на сегодня выполнены! Отличный день!",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                                viewModel.clearFullDayEvent()
+                            }
+                        }
                     }
                 }
             }

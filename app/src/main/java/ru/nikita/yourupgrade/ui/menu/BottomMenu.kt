@@ -1,10 +1,9 @@
-package ru.nikita.yourupgrade.ui.common
+package ru.nikita.yourupgrade.ui.menu
 
 import android.content.Context
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.widget.FrameLayout
-import androidx.core.view.forEachIndexed
 import ru.nikita.yourupgrade.R
 import ru.nikita.yourupgrade.databinding.BottomMenuBinding
 

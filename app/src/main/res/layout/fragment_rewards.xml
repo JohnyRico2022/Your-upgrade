@@ -43,8 +43,8 @@
                     android:id="@+id/banner_emoji"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    tools:text="🔒"
-                    android:textSize="48sp" />
+                    android:textSize="48sp"
+                    tools:text="🔒" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -76,10 +76,13 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
+            <!-- 🆕 Карточка с очками + встроенная история -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardPoints"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
+                android:foreground="?attr/selectableItemBackground"
                 app:cardBackgroundColor="@android:color/white"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
@@ -89,27 +92,62 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="16dp">
+                    android:orientation="vertical">
 
-                    <TextView
-                        android:layout_width="0dp"
+                    <!-- Заголовок (всегда виден) -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/rewards_achievement_points_title"
-                        android:textColor="@color/text_primary"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="16dp">
 
-                    <TextView
-                        android:id="@+id/tvTotalAchievementPoints"
-                        android:layout_width="wrap_content"
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/rewards_achievement_points_title"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvTotalAchievementPoints"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/main_gold"
+                            android:textSize="22sp"
+                            android:textStyle="bold"
+                            tools:text="0" />
+
+                        <TextView
+                            android:id="@+id/tvExpandArrow"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:text="▼"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="14sp" />
+
+                    </LinearLayout>
+
+                    <!-- 🆕 Разделитель (виден только при раскрытии) -->
+                    <View
+                        android:id="@+id/dividerHistory"
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="#E0E0E0"
+                        android:visibility="gone" />
+
+                    <!-- 🆕 Встроенный список истории -->
+                    <LinearLayout
+                        android:id="@+id/historyContainer"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        tools:text="0"
-                        android:textColor="@color/main_gold"
-                        android:textSize="22sp"
-                        android:textStyle="bold" />
+                        android:orientation="vertical"
+                        android:paddingHorizontal="12dp"
+                        android:paddingBottom="12dp"
+                        android:visibility="gone" />
 
                 </LinearLayout>
 

@@ -22,6 +22,17 @@ data class AchievementCategoryUi(
 data class RewardsUiState(
     val categories: List<AchievementCategoryUi> = emptyList(),
     val totalAchievementPoints: Int = 0,
-    val hasEnoughHabits: Boolean = true,  // 🆕 Достаточно ли привычек
-    val habitsCount: Int = 0               // 🆕 Текущее количество привычек
+    val hasEnoughHabits: Boolean = true,
+    val habitsCount: Int = 0,
+    val earnedHistory: List<EarnedAchievementUi> = emptyList()
+)
+
+//  модель для истории достижений
+data class EarnedAchievementUi(
+    val categoryTitle: String,
+    val categoryIcon: String,
+    val medalEmoji: String,
+    val points: Int,
+    val earnedDate: String,  // "15 ноября 2026"
+    val progress: String     // "7/7"
 )
