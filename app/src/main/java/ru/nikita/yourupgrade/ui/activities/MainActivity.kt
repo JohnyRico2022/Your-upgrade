@@ -14,12 +14,14 @@ import androidx.navigation.fragment.NavHostFragment
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import ru.nikita.yourupgrade.R
 import ru.nikita.yourupgrade.alarm.PenaltyChecker
+import ru.nikita.yourupgrade.data.calculator.AchievementChecker
 import ru.nikita.yourupgrade.data.calculator.AppUsageTracker
 import ru.nikita.yourupgrade.data.local.AppDatabase
+import ru.nikita.yourupgrade.data.local.entity.AchievementEntity
 import ru.nikita.yourupgrade.databinding.ActivityMainBinding
+import ru.nikita.yourupgrade.ui.rewards.AchievementDialogFragment
 import ru.nikita.yourupgrade.util.PreferencesManager
 
 class MainActivity : AppCompatActivity() {
@@ -39,17 +41,14 @@ class MainActivity : AppCompatActivity() {
 
         requestNotificationPermission()
         setupNavigation()
-        // showTestAchievement()  // для тестов
         trackAppUsage()
         PenaltyChecker.checkAndApplyPenalties(this)
     }
 
     private fun requestNotificationPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(
-                    this,
-                    Manifest.permission.POST_NOTIFICATIONS
-                ) != PackageManager.PERMISSION_GRANTED
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
             ) {
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
@@ -57,8 +56,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupNavigation() {
-        val navHostFragment =
-            supportFragmentManager.findFragmentById(R.id.navHostFragment) as NavHostFragment
+        val navHostFragment = supportFragmentManager.findFragmentById(R.id.navHostFragment) as NavHostFragment
         val navController = navHostFragment.navController
 
         binding.bottomNavigation.onTabSelected = { position ->
@@ -102,10 +100,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun setFabActive(isActive: Boolean) {
         val colorId: Int = if (isActive) android.R.color.white else android.R.color.black
-
-        binding.fabUser.imageTintList = ColorStateList.valueOf(
-            this.getColor(colorId)
-        )
+        binding.fabUser.imageTintList = ColorStateList.valueOf(this.getColor(colorId))
     }
 
     private fun trackAppUsage() {
@@ -113,15 +108,44 @@ class MainActivity : AppCompatActivity() {
             val db = AppDatabase.getDatabase(this@MainActivity)
             val streak = AppUsageTracker.trackAndGetStreak(db)
 
-            withContext(Dispatchers.Main) {
-                val message = if (streak > 1) {
-                    "🔥 $streak ${dayWord(streak)} подряд!"
-                } else {
-                    "🌱 Новый старт! День 1"
+            // Проверяем ачивки
+            AchievementChecker.checkAppUsage(this@MainActivity) { newAchievements ->
+                // Показываем результат в зависимости от того что получили
+                CoroutineScope(Dispatchers.Main).launch {
+                    when {
+                        // Есть новая ачивка - показываем её
+                        newAchievements.isNotEmpty() -> {
+                            showAchievementDialog(newAchievements)
+                        }
+                        // Нет ачивок, но серия > 1 - показываем серию
+                        streak > 1 -> {
+                            showStreakToast(streak)
+                        }
+                        // Первый день
+                        else -> {
+                            showFirstDayToast()
+                        }
+                    }
                 }
-                Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    // 🆕 Показ красивого диалога с конфетти
+    private fun showAchievementDialog(achievements: List<AchievementEntity>) {
+        val dialog = AchievementDialogFragment().apply {
+            this.achievements = achievements
+        }
+        dialog.show(supportFragmentManager, "achievement")
+    }
+
+    private fun showStreakToast(streak: Int) {
+        val message = "🔥 $streak ${dayWord(streak)} подряд!"
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showFirstDayToast() {
+        Toast.makeText(this, "🌱 Новый старт! День 1", Toast.LENGTH_SHORT).show()
     }
 
     private fun dayWord(count: Int): String {

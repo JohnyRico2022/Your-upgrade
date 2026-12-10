@@ -26,6 +26,7 @@ import java.util.concurrent.TimeUnit
 import androidx.navigation.fragment.findNavController
 import ru.nikita.yourupgrade.R
 import ru.nikita.yourupgrade.data.local.entity.AchievementEntity
+import ru.nikita.yourupgrade.ui.common.ConfirmDialogFragment
 import ru.nikita.yourupgrade.ui.rewards.AchievementDialogFragment
 import ru.nikita.yourupgrade.util.FeedbackManager
 import java.time.LocalDate
@@ -79,8 +80,9 @@ class HabitsFragment : Fragment() {
                 launchConfetti()                 // Конфетти при отметке!
                 FeedbackManager.onHabitMarked()  // Воспроизводим звук и вибрацию
             },
-            onUnmarkDone = { habit ->
-                viewModel.toggleHabitCompletion(habit.id)
+            onRequestUnmark = { habit ->
+                // 🆕 Показываем диалог здесь, во Fragment
+                showUnmarkHabitDialog(habit)
             },
             onProgressClick = { habit -> showInputValueDialog(habit) }
         )
@@ -96,13 +98,13 @@ class HabitsFragment : Fragment() {
                     bundle
                 )
             },
-            onMarkDone = {habit ->
+            onMarkDone = { habit ->
                 viewModel.toggleHabitCompletion(habit.id)
                 launchConfetti()                 // Конфетти при отметке!
                 FeedbackManager.onHabitMarked()  // Воспроизводим звук и вибрацию
             },
-            onUnmarkDone = { habit ->
-                viewModel.toggleHabitCompletion(habit.id)
+            onRequestUnmark = { habit ->
+                //   showUnmarkHabitDialog(habit)  // 🆕 Тот же диалог
             },
             onProgressClick = { habit -> showInputValueDialog(habit) }
         )
@@ -131,9 +133,9 @@ class HabitsFragment : Fragment() {
         binding.konfettiView.start(party)
     }
 
-    // 🆕 Метод показа диалога
+    // 🆕 Метод показа диалога ачивок
     private fun showAchievementDialog(achievements: List<AchievementEntity>) {
-       // FeedbackManager.onAchievementEarned()  // звук + вибрация
+        // FeedbackManager.onAchievementEarned()  // звук + вибрация
 
         val dialog = AchievementDialogFragment().apply {
             this.achievements = achievements
@@ -158,6 +160,25 @@ class HabitsFragment : Fragment() {
         dialog.show(childFragmentManager, "input_value")
     }
 
+    private fun showUnmarkHabitDialog(habit: HabitUiItem) {
+        val todayStr = viewModel.selectedDate.value.format(
+            java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd")
+        )
+
+        val dialog = ConfirmDialogFragment.newInstance(
+            emoji = "↩️",
+            title = "Отменить отметку?",
+            message = "Отметка привычки '${habit.name}' за этот день будет удалена.",
+            confirmText = "Отменить",
+            cancelText = "Оставить",
+            confirmColorRes = R.color.warning_orange
+        )
+        dialog.onConfirm = {
+            viewModel.toggleHabitCompletion(habit.id)  // Переключаем (снимет отметку)
+        }
+        dialog.show(childFragmentManager, "unmark_habit")
+    }
+
     private fun setupToggleGroup() {
         // По умолчанию активны ежедневные
         binding.buttonDaily.isChecked = true
@@ -171,6 +192,7 @@ class HabitsFragment : Fragment() {
             }
         }
     }
+
 
     private fun showDaily() {
         binding.dailyFrame.visibility = View.VISIBLE

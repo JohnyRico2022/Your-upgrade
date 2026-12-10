@@ -109,21 +109,21 @@ class UserViewModel(application: Application) : AndroidViewModel(application) {
             pointsByCategory[habit.categoryId] = current + totalWeeklyPoints
         }
 
-
-        // 🆕 Получаем очки за ачивки
+        // Получаем очки за ачивки
         val achievementPoints = repository.getTotalAchievementPoints()?.toFloat() ?: 0f
 
         // Общий прогресс включает очки за ачивки
         val totalPoints = (pointsByCategory.values.sum() + achievementPoints).coerceAtLeast(0f)
         val level = PointsCalculator.getLevel(totalPoints)
 
-        // 🆕 ПРЯМОЙ ПОДСЧЁТ: показываем реальные баллы / порог следующего уровня
+        // ПРЯМОЙ ПОДСЧЁТ: показываем реальные баллы / порог следующего уровня
         val nextLevelThreshold = PointsCalculator.getLevelMaxPoints(level)
-        val progressLabel = String.format(
-            "%.2f / %.0f",
-            totalPoints,
-            nextLevelThreshold
-        )
+
+
+        val progressLabel = if (level >= 6)
+            String.format("%.0f", totalPoints)
+        else
+            String.format("%.2f / %.0f", totalPoints, nextLevelThreshold)
 
         // Прогресс-бар: от 0 до порога следующего уровня
         val progress = if (nextLevelThreshold > 0) {
@@ -140,7 +140,7 @@ class UserViewModel(application: Application) : AndroidViewModel(application) {
             val habitPointsList = habitsOfCategory.map { habit ->
                 val habitLogs = logs.filter { it.habitId == habit.id }
 
-                // 🆕 Для еженедельных пересчитываем по неделям
+                // Для еженедельных пересчитываем по неделям
                 val habitTotalPoints = if (habit.type == HabitType.WEEKLY) {
                     val logsByWeek = habitLogs.groupBy { log ->
                         LocalDate.parse(log.date, dateFormatter)

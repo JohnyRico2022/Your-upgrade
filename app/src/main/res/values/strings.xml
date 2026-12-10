@@ -62,7 +62,7 @@
      <string name="habit_detail_week_number_format">Неделя %1$d</string>-->
 
     <!-- Экран Пользователь: Общее-->
-    <string name="user_level_title">Общий уровень</string>
+    <string name="user_level_title">Твой уровень</string>
     <string name="user_skills_title">Навыки</string>
     <string name="user_stats_today_title">Сегодня выполнено:</string>
 
@@ -82,7 +82,49 @@
     <string name="rewards_banner_subtitle">Необходимо более 4-х привычек</string>
     <string name="rewards_achievement_points_title">Очки за достижения</string>
 
-    android:text="🔒"
+
+    <!-- Greeting Screen 0: Welcome -->
+    <string name="greeting_s0_title">Добро пожаловать!</string>
+    <string name="greeting_s0_subtitle">Ваш персональный помощник для роста и развития</string>
+    <string name="greeting_s0_skip">Пропустить обучение</string>
+    <string name="greeting_s0_start">Пройти обучение</string>
+
+    <!-- Greeting Screen 1: Habits -->
+    <string name="greeting_s1_c1_title">📋 Ежедневные привычки</string>
+    <string name="greeting_s1_c1_text">Отмечайте выполненные привычки каждый день. Простые галочки для простых действий.</string>
+    <string name="greeting_s1_c2_title">📅 Еженедельные привычки</string>
+    <string name="greeting_s1_c2_text">Накапливайте прогресс в течение недели. Например: 3 тренировки или 5 часов чтения.</string>
+    <string name="greeting_s1_c3_title">🏷️ Категории</string>
+    <string name="greeting_s1_c3_text">Группируйте привычки по сферам жизни: здоровье, спорт, обучение, продуктивность и другие.</string>
+    <string name="greeting_s1_next">Далее</string>
+
+    <!-- Greeting Screen 2: Levels -->
+    <string name="greeting_s2_c1_title">⭐ Система уровней</string>
+    <string name="greeting_s2_c1_text">Растите от Новичка до Мастера! 5 уровней прогресса мотивируют двигаться вперёд.</string>
+    <string name="greeting_s2_c2_title">💰 Начисление баллов</string>
+    <string name="greeting_s2_c2_text">Получайте баллы за выполнение привычек. Чем регулярнее — тем быстрее рост.</string>
+    <string name="greeting_s2_c3_title">⚠️ Штрафы за пропуски</string>
+    <string name="greeting_s2_c3_text">Пропущенные дни стоят штрафных баллов. Дисциплина — ключ к успеху!</string>
+    <string name="greeting_s2_next">Далее</string>
+
+    <!-- Greeting Screen 3: Rewards -->
+    <string name="greeting_s3_c1_title">🔥 Серии</string>
+    <string name="greeting_s3_c1_text">Выполняйте привычки подряд без пропусков и получайте награды за серии.</string>
+    <string name="greeting_s3_c2_title">🏆 Полные дни</string>
+    <string name="greeting_s3_c2_text">Выполнили все привычки за день? Получите достижение за полный день!</string>
+    <string name="greeting_s3_c3_title">🎖️ Достижения</string>
+    <string name="greeting_s3_c3_text">Открывайте награды за постоянство, серии и milestones. Коллекционируйте достижения!</string>
+    <string name="greeting_s3_next">Далее</string>
+
+    <!-- Greeting Screen 4: Final -->
+    <string name="greeting_s4_title">🚀 Время начать прокачку!</string>
+    <string name="greeting_s4_subtitle">Каждый день — шаг к лучшей версии себя</string>
+    <string name="greeting_s4_form_title">Расскажите о себе</string>
+    <string name="greeting_s4_name_hint">Ваше имя</string>
+    <string name="greeting_s4_gender_label">Пол</string>
+    <string name="greeting_s4_gender_male">Мужской</string>
+    <string name="greeting_s4_gender_female">Женский</string>
+    <string name="greeting_s4_start">Погнали!</string>
 
 
 </resources>

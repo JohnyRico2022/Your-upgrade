@@ -43,9 +43,4 @@ interface HabitLogDao {
 
     @Query("SELECT * FROM habit_logs WHERE date BETWEEN :startDate AND :endDate ORDER BY date ASC")
     suspend fun getLogsForDateRangeSync(startDate: String, endDate: String): List<HabitLogEntry>
-
-
-   /* @Query("SELECT * FROM habit_logs")
-    suspend fun getAllLogsSync(): List<HabitLogEntry>*/
-
 }

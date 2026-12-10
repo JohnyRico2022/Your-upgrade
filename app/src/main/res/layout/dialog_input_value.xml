@@ -67,7 +67,6 @@
 
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Текущее значение (если есть) -->
             <TextView
                 android:id="@+id/tvCurrentValue"
                 android:layout_width="wrap_content"
@@ -77,7 +76,7 @@
                 android:text="Сейчас: 0"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp"
-                android:visibility="gone" />
+                android:visibility="visible" />
 
             <!-- Кнопки -->
             <LinearLayout

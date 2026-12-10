@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import ru.nikita.yourupgrade.data.calculator.AchievementChecker
 import ru.nikita.yourupgrade.data.calculator.AppUsageTracker
 import ru.nikita.yourupgrade.data.local.AppDatabase
 import ru.nikita.yourupgrade.data.model.AchievementType
@@ -352,6 +353,9 @@ class RewardsViewModel(application: Application) : AndroidViewModel(application)
             var checkDate = if (todayDone) today else today.minusDays(1)
 
             while (!checkDate.isBefore(createdDate)) {
+                // 🆕 Согласовано с AchievementChecker
+                if (!AchievementChecker.hasEnoughHabitsOnDate(dailyHabits, checkDate)) break
+
                 val dateStr = checkDate.format(dateFormatter)
                 val dayLogs = logsByDate[dateStr] ?: emptyList()
                 val habitLog = dayLogs.find { it.habitId == habit.id }
@@ -398,7 +402,10 @@ class RewardsViewModel(application: Application) : AndroidViewModel(application)
 
         if (activeHabits.isEmpty()) return false
 
-        val logs = mutableListOf<String>()  // 🆕
+        // 🆕 День с <4 привычками не считается полным
+        if (!AchievementChecker.hasEnoughHabitsOnDate(dailyHabits, date)) return false
+
+        val logs = mutableListOf<String>()
 
         for (habit in activeHabits) {
             val habitLog = dayLogs.find { it.habitId == habit.id }

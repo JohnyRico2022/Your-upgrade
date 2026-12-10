@@ -4,7 +4,6 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 import ru.nikita.yourupgrade.data.model.AchievementType
 
-
 @Entity(tableName = "achievements")
 data class AchievementEntity(
     @PrimaryKey(autoGenerate = true)

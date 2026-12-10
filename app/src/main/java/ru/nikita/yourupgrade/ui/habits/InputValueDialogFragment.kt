@@ -30,7 +30,6 @@ class InputValueDialogFragment : DialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
         dialog?.window?.setBackgroundDrawableResource(android.R.color.transparent)
         setupUI()
         setupListeners()
@@ -39,22 +38,16 @@ class InputValueDialogFragment : DialogFragment() {
     private fun setupUI() {
         binding.tvDialogTitle.text = habitName
         binding.tvTargetInfo.text = "Цель: ${targetValue.toInt()}"
-
         binding.etValue.setSelectAllOnFocus(true)
-
-        // Показываем текущее значение если есть
-        if (currentValue > 0) {
-            binding.tvCurrentValue.visibility = View.VISIBLE
-            binding.tvCurrentValue.text = "Сейчас: ${currentValue.toInt()}"
-            binding.etValue.setText(currentValue.toInt().toString())
-        }
+        binding.tvCurrentValue.text = "Сейчас: ${currentValue.toInt()}"
+        binding.etValue.setText(currentValue.toInt().toString())
 
         binding.etValue.postDelayed({
             binding.etValue.requestFocus()
             val imm =
                 requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
             imm.showSoftInput(binding.etValue, InputMethodManager.SHOW_IMPLICIT)
-        }, 200)
+        }, 250)
     }
 
     private fun setupListeners() {

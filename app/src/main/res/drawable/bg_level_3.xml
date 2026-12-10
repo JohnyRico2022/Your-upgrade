@@ -8,3 +8,7 @@
         android:endColor="#8B6914" />
     <corners android:radius="16dp" />
 </shape>
+
+    <!--Старый вариант
+    android:startColor="#FFD700"
+    android:endColor="#8B6914" />-->

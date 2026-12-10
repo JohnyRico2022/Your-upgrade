@@ -43,12 +43,12 @@ class HabitRepository(
         habitLogDao.getLogsForDate(date)
 
 
-    // 🆕 Реактивная версия (для UI observe)
+    // Реактивная версия (для UI observe)
     fun getLogsForDateRange(startDate: String, endDate: String): Flow<List<HabitLogEntry>> {
         return habitLogDao.getLogsForDateRange(startDate, endDate)
     }
 
-    // 🆕 Синхронная версия (для одноразовых запросов в корутинах)
+    // Синхронная версия (для одноразовых запросов в корутинах)
     suspend fun getLogsForDateRangeSync(startDate: String, endDate: String): List<HabitLogEntry> {
         return habitLogDao.getLogsForDateRangeSync(startDate, endDate)
     }

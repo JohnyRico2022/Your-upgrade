@@ -21,6 +21,7 @@ import ru.nikita.yourupgrade.R
 import ru.nikita.yourupgrade.alarm.AlarmScheduler
 import ru.nikita.yourupgrade.data.local.entity.SkillCategoryEntity
 import ru.nikita.yourupgrade.databinding.FragmentSettingsBinding
+import ru.nikita.yourupgrade.ui.common.ConfirmDialogFragment
 import ru.nikita.yourupgrade.util.PreferencesManager
 
 class SettingsFragment : Fragment() {
@@ -219,16 +220,18 @@ class SettingsFragment : Fragment() {
 
     // 🆕 Диалог удаления категории
     private fun showDeleteCategoryDialog(category: SkillCategoryEntity) {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Удалить категорию?")
-            .setMessage("Привычки в категории '${category.name}' останутся, но без категории.")
-            .setPositiveButton("Удалить") { _, _ ->
-                viewLifecycleOwner.lifecycleScope.launch {
-                    viewModel.deleteCategory(category.id)
-                }
-            }
-            .setNegativeButton("Отмена", null)
-            .show()
+        val dialog = ConfirmDialogFragment.newInstance(
+            emoji = "🗑️",
+            title = "Удалить категорию?",
+            message = "Привычки в категории '${category.name}' останутся, но без категории.",
+            confirmText = "Удалить",
+            cancelText = "Отмена",
+            confirmColorRes = R.color.error_red  // Красный — опасная операция
+        )
+        dialog.onConfirm = {
+            viewModel.deleteCategory(category.id)  // Ваш метод удаления
+        }
+        dialog.show(childFragmentManager, "delete_category")
     }
 
     private fun dpToPx(dp: Int): Int {

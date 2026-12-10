@@ -4,7 +4,12 @@
     <gradient
         android:type="radial"
         android:gradientRadius="500"
-        android:startColor="#50C878"
-        android:endColor="#145A32" />
+        android:startColor="#34D399"
+        android:endColor="#065F46" />
     <corners android:radius="16dp" />
 </shape>
+
+
+    <!-- старый вариант
+    android:startColor="#50C878"
+    android:endColor="#145A32" />-->

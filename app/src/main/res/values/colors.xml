@@ -13,6 +13,9 @@
 
     <color name="text_primary">@color/black</color>
 
+    <color name="error_red">#E53935</color>
+    <color name="warning_orange">#FB8C00</color>
+
     <color name="primary_green">#2E5A3C</color>
     <color name="text_secondary">#757575</color>
 

@@ -9,14 +9,16 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import ru.nikita.yourupgrade.R
+import ru.nikita.yourupgrade.data.local.entity.HabitEntity
 import ru.nikita.yourupgrade.data.model.CompletionMode
 import ru.nikita.yourupgrade.databinding.ItemHabitBinding
+import ru.nikita.yourupgrade.ui.common.ConfirmDialogFragment
 import ru.nikita.yourupgrade.util.UnitsHelper
 
 class HabitAdapter(
     private val onItemClick: (HabitUiItem) -> Unit,
     private val onMarkDone: (HabitUiItem) -> Unit,
-    private val onUnmarkDone: (HabitUiItem) -> Unit,
+    private val onRequestUnmark: (HabitUiItem) -> Unit,  // 🆕 Переименован
     private val onProgressClick: (HabitUiItem) -> Unit
 ) : ListAdapter<HabitUiItem, HabitAdapter.HabitViewHolder>(HabitDiffCallback()) {
 
@@ -58,7 +60,7 @@ class HabitAdapter(
                         binding.imageDone.setImageDrawable(binding.root.context.getDrawable(R.drawable.ic_check_box_outline_blank_24))
 
                     binding.imageDone.setOnClickListener {
-                        if (item.isDoneToday) showUnmarkConfirmation(item)
+                        if (item.isDoneToday) onRequestUnmark(item)
                         else onMarkDone(item)
                     }
                 }
@@ -101,18 +103,6 @@ class HabitAdapter(
             }
 
             binding.root.setOnClickListener { onItemClick(item) }
-        }
-
-        private fun showUnmarkConfirmation(item: HabitUiItem) {
-            val context = binding.root.context
-            AlertDialog.Builder(context)
-                .setTitle("Отменить отметку?")
-                .setMessage("Вы уверены, что хотите снять отметку выполнения для «${item.name}»?")
-                .setPositiveButton("Да, отменить") { _, _ ->
-                    onUnmarkDone(item)
-                }
-                .setNegativeButton("Нет", null)
-                .show()
         }
     }
 

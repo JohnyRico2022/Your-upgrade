@@ -89,7 +89,6 @@ class HabitsViewModel(application: Application) : AndroidViewModel(application) 
 
                 checkHabitAchievements()
 
-
                 // 🆕 Проверяем полный день
                 checkFullDay()
             }

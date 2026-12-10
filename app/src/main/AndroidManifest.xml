@@ -32,7 +32,7 @@
             android:name=".ui.activities.MainActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.activities.GreetingActivity"
+            android:name=".ui.activities.greeting.GreetingActivity"
             android:exported="true"
             android:theme="@style/Theme.App.Splash">
             <intent-filter>

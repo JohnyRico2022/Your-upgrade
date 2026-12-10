@@ -1,10 +1,8 @@
 package ru.nikita.yourupgrade.ui.habits_detail
 
-import android.graphics.Typeface
 import android.os.Bundle
 import android.view.GestureDetector
 import android.view.LayoutInflater
-import android.view.MotionEvent
 import android.view.View
 import android.view.View.GONE
 import android.view.ViewGroup
@@ -30,7 +28,7 @@ class HabitDetailFragment : Fragment() {
     private val binding get() = _binding!!
     private val viewModel: HabitDetailViewModel by viewModels()
     private lateinit var dayAdapter: DayStatusAdapter
-    private lateinit var gestureDetector: GestureDetector
+  //  private lateinit var gestureDetector: GestureDetector
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -234,6 +232,7 @@ class HabitDetailFragment : Fragment() {
                 this.habitName = habit.name
                 this.currentCategoryId = habit.categoryId
                 this.categories = categories
+                this.habitDescription = habit.description
 
                 onHabitUpdated = { newName, newCategoryId, newDescription ->
                     viewModel.updateHabit(

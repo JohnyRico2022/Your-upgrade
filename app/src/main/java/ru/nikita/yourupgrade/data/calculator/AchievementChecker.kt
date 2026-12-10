@@ -33,28 +33,49 @@ object AchievementChecker {
     private val LEVEL_POINTS = listOf(2, 3, 4)
     private const val MIN_HABITS_FOR_ACHIEVEMENTS = 4
 
+
+    /**
+     * Единая проверка: достаточно ли привычек для ачивок на указанную дату.
+     * Учитываются ежедневные активные привычки, созданные не позже даты.
+     */
+    fun hasEnoughHabitsOnDate(
+        dailyHabits: List<HabitEntity>,
+        date: LocalDate
+    ): Boolean {
+        val count = dailyHabits.count { habit ->
+            val created = Instant.ofEpochMilli(habit.createdAt)
+                .atZone(ZoneId.systemDefault()).toLocalDate()
+            !created.isAfter(date)
+        }
+        return count >= MIN_HABITS_FOR_ACHIEVEMENTS
+    }
+
+
     fun checkAppUsage(context: Context, onNewAchievements: (List<AchievementEntity>) -> Unit) {
         CoroutineScope(Dispatchers.IO).launch {
             mutex.withLock {
                 val db = AppDatabase.getDatabase(context)
-                val todayStr = LocalDate.now().format(dateFormatter)
+                val today = LocalDate.now()
 
-                // Записываем заход
-                val existingUsage = db.appUsageDao().getUsageByDate(todayStr)
-                if (existingUsage == null) {
-                    db.appUsageDao().insertUsage(AppUsageEntity(date = todayStr))
+                // Ачивки начисляем только при 4+ привычках
+                val dailyHabits = db.habitDao().getAllHabitsSync()
+                    .filter { it.type == HabitType.DAILY && it.isActive }
+
+
+                if (!hasEnoughHabitsOnDate(dailyHabits, today)) {
+                    withContext(Dispatchers.Main) { onNewAchievements(emptyList()) }
+                    return@launch
                 }
 
                 val existingAchievements = db.achievementDao().getAllAchievementsSync()
                 val newAchievements = mutableListOf<AchievementEntity>()
+                val todayStr = today.format(dateFormatter)
 
                 checkAppUsageAchievements(db, existingAchievements, todayStr, newAchievements)
 
                 newAchievements.forEach { db.achievementDao().insertAchievement(it) }
 
-                withContext(Dispatchers.Main) {
-                    onNewAchievements(newAchievements)
-                }
+                withContext(Dispatchers.Main) { onNewAchievements(newAchievements) }
             }
         }
     }
@@ -69,10 +90,8 @@ object AchievementChecker {
                 val dailyHabits = allHabits.filter { it.type == HabitType.DAILY && it.isActive }
 
                 // Минимум 4 привычки
-                if (dailyHabits.size < MIN_HABITS_FOR_ACHIEVEMENTS) {
-                    withContext(Dispatchers.Main) {
-                        onNewAchievements(emptyList())
-                    }
+                if (!hasEnoughHabitsOnDate(dailyHabits, today)) {
+                    withContext(Dispatchers.Main) { onNewAchievements(emptyList()) }
                     return@launch
                 }
 
@@ -217,7 +236,7 @@ object AchievementChecker {
         var firstHabitWithMaxStreak: Long? = null
 
         for (habit in dailyHabits) {
-            val streak = calculateHabitStreak(habit, logsByDate, today)
+            val streak = calculateHabitStreak(habit, dailyHabits, logsByDate, today)
             if (streak > maxStreak) {
                 maxStreak = streak
                 firstHabitWithMaxStreak = habit.id
@@ -250,23 +269,26 @@ object AchievementChecker {
     // 🆕 Вспомогательный метод: подсчёт стрика для одной привычки
     private fun calculateHabitStreak(
         habit: HabitEntity,
+        dailyHabits: List<HabitEntity>,  // 🆕 передаём список всех daily привычек
         logsByDate: Map<String, List<HabitLogEntry>>,
         today: LocalDate
     ): Int {
-        val createdDate = Instant.ofEpochMilli(habit.createdAt)
-            .atZone(ZoneId.systemDefault()).toLocalDate()
-       // 🆕 Проверяем, есть ли отметка за сегодня
+        val createdDate = Instant.ofEpochMilli(habit.createdAt).atZone(ZoneId.systemDefault()).toLocalDate()
+
         val todayStr = today.format(dateFormatter)
         val todayLog = logsByDate[todayStr]?.find { it.habitId == habit.id }
-        val todayDone = todayLog != null && todayLog.earnedPoints >= 0 &&
-                (habit.completionMode != CompletionMode.MEASURABLE ||
-                        todayLog.completedValue / habit.targetValue >= 0.5f)
+        val todayDone = todayLog != null
+                && todayLog.earnedPoints >= 0
+                && (habit.completionMode != CompletionMode.MEASURABLE || todayLog.completedValue / habit.targetValue >= 0.5f)
 
 
         var streak = 0
         var checkDate = if (todayDone) today else today.minusDays(1)
 
         while (!checkDate.isBefore(createdDate)) {
+            // 🆕 День идёт в зачёт серии ачивки только при 4+ привычках
+            if (!hasEnoughHabitsOnDate(dailyHabits, checkDate)) break
+
             val dateStr = checkDate.format(dateFormatter)
             val dayLogs = logsByDate[dateStr] ?: emptyList()
             val habitLog = dayLogs.find { it.habitId == habit.id }
@@ -315,7 +337,7 @@ object AchievementChecker {
     ) {
 
         val currentStreak = AppUsageTracker.getCurrentStreak(db)
-      //  val totalUsageDays = db.appUsageDao().getTotalUsageDays()
+        //  val totalUsageDays = db.appUsageDao().getTotalUsageDays()
 
         APP_USAGE_THRESHOLDS.forEachIndexed { index, threshold ->
             val level = index + 1
@@ -353,6 +375,10 @@ object AchievementChecker {
         }
 
         if (activeHabits.isEmpty()) return false
+
+
+        // 🆕 День с <4 привычками не может быть полным
+        if (!hasEnoughHabitsOnDate(dailyHabits, date)) return false
 
         for (habit in activeHabits) {
             val habitLog = dayLogs.find { it.habitId == habit.id }
@@ -393,6 +419,9 @@ object AchievementChecker {
 
         if (dailyHabits.isEmpty()) return false
 
+        // 🆕 Тост только при 4+ привычках
+        if (!hasEnoughHabitsOnDate(dailyHabits, today)) return false
+
         // Активные сегодня привычки (созданные не позже сегодня)
         val activeHabits = dailyHabits.filter { habit ->
             val createdDate = Instant.ofEpochMilli(habit.createdAt)
@@ -425,11 +454,11 @@ object AchievementChecker {
                     val done = percent >= 0.5f
                     done
                 }
+
                 else -> true
             }
 
             isDone
         }
     }
-
 }

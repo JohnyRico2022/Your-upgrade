@@ -63,4 +63,20 @@ class PreferencesManager(context: Context) {
     fun setFirstLaunchComplete() {
         prefs.edit().putBoolean(KEY_FIRST_LAUNCH, false).apply()
     }
+
+    fun saveUserGender(gender: String) {
+        prefs.edit().putString("user_gender", gender).apply()
+    }
+
+    fun getUserGender(): String {
+        return prefs.getString("user_gender", "MALE") ?: "MALE"
+    }
+
+    fun setGreetingCompleted(completed: Boolean) {
+        prefs.edit().putBoolean("greeting_completed", completed).apply()
+    }
+
+    fun isGreetingCompleted(): Boolean {
+        return prefs.getBoolean("greeting_completed", false)
+    }
 }

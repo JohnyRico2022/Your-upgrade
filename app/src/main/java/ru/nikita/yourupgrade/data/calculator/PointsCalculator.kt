@@ -6,7 +6,7 @@ import kotlin.math.roundToInt
 
 object PointsCalculator {
 
-    private val LEVEL_THRESHOLDS = listOf(0f, 30f, 100f, 250f, 500f, 1000f)
+    private val LEVEL_THRESHOLDS = listOf(0f, 100f, 250f, 500f, 1000f, 3000f)
 
     fun calculatePoints(
         completionMode: CompletionMode,
@@ -54,12 +54,10 @@ object PointsCalculator {
 
             CompletionMode.MEASURABLE -> {
                 val percent = if (targetValue > 0) completedValue / targetValue else 0f
-                // 🆕 Только положительные значения — штрафы отдельно через PenaltyChecker
                 when {
                     percent >= 1.0f -> 2.0f
-                    percent >= 0.5f -> (percent * 200).roundToInt() / 100f
-                 //   percent > 0f -> (percent * 200).roundToInt() / 100f  // 🆕 даже < 50% даёт прогресс
-                    else -> 0f  // 🆕 было -0.5f, стало 0
+                    percent >= 0.5f -> (percent * 200).roundToInt() / 100f // пропорционально 1-2
+                    else -> 0f
                 }
             }
         }
@@ -74,7 +72,7 @@ object PointsCalculator {
             safePoints < LEVEL_THRESHOLDS[3] -> 3
             safePoints < LEVEL_THRESHOLDS[4] -> 4
             safePoints < LEVEL_THRESHOLDS[5] -> 5
-            else -> 5
+            else -> 6
         }
     }
 
@@ -85,7 +83,7 @@ object PointsCalculator {
 
     /** Верхняя граница текущего уровня (для прогресс-бара) */
     fun getLevelMaxPoints(level: Int): Float {
-        return LEVEL_THRESHOLDS.getOrElse(level) { 1000f }
+        return LEVEL_THRESHOLDS.getOrElse(level) { 3000f }
     }
 
     /** Мотивационная фраза в зависимости от уровня */
@@ -96,6 +94,7 @@ object PointsCalculator {
             3 -> "Привычки становятся частью тебя!"
             4 -> "Мастерство требует постоянства!"
             5 -> "Ты на вершине, но нет предела совершенства!"
+            6 -> "🏆 Мастер — ты стал примером для других!"
             else -> "Начни свой путь"
         }
     }

@@ -52,7 +52,8 @@ class UserFragment : Fragment() {
                     binding.tvMotivation.text = state.motivationQuote
 
                     // Крупный уровень
-                    binding.tvLevel.text = state.currentLevel.toString()
+                    binding.tvLevel.text =
+                        if (state.currentLevel >= 6) "Master" else state.currentLevel.toString()
 
                     // Прогресс-бар
                     binding.progressLevel.progress = (state.progressToNextLevel * 100).toInt()
@@ -93,6 +94,7 @@ class UserFragment : Fragment() {
             3 -> R.drawable.bg_level_3  // Золото
             4 -> R.drawable.bg_level_4  // Изумруд
             5 -> R.drawable.bg_level_5  // Рубин
+            6 -> R.drawable.bg_level_master  // 🆕 Особый фон для Master
             else -> R.drawable.bg_level_1
         }
         binding.levelBackground.setBackgroundResource(backgroundRes)
