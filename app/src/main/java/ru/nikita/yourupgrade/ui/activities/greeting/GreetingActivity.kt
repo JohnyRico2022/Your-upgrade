@@ -41,24 +41,21 @@ class GreetingActivity : AppCompatActivity() {
     private fun setupViewPager() {
         val adapter = GreetingPagerAdapter(
             onSkipClick = {
-                // 🆕 Пропуск → сразу на финальный экран
                 binding.viewPager.setCurrentItem(4, true)
             },
             onStartTrainingClick = {
-                // 🆕 Начать обучение → экран 1
                 binding.viewPager.setCurrentItem(1, true)
             },
             onNextClick = {
                 val nextItem = binding.viewPager.currentItem + 1
-                if (nextItem < 5) {  // 🆕 Теперь 5 экранов
+                if (nextItem < 5) {
                     binding.viewPager.setCurrentItem(nextItem, true)
                 }
             },
             onStartClick = { name, gender ->
-                //   prefs.saveUserName(name)
                 prefs.userName = name
                 prefs.saveUserGender(gender.name)
-                prefs.setGreetingCompleted(true)
+                prefs.setFirstLaunchComplete()
 
                 startActivity(Intent(this, MainActivity::class.java))
                 finish()
@@ -72,7 +69,6 @@ class GreetingActivity : AppCompatActivity() {
         binding.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 updateIndicator(position)
-                // 🆕 Запускаем анимацию когда страница становится активной
                 binding.viewPager.post {
                     adapter.animatePage(position)
                 }
@@ -80,13 +76,11 @@ class GreetingActivity : AppCompatActivity() {
         })
     }
 
-
-
     private fun setupIndicator() {
         binding.indicatorContainer.removeAllViews()
         dots.clear()
 
-        for (i in 0 until 5) {  // 🆕 5 точек
+        for (i in 0 until 5) {
             val dot = View(this).apply {
                 layoutParams = LinearLayout.LayoutParams(
                     dpToPx(8),
@@ -128,7 +122,6 @@ class GreetingActivity : AppCompatActivity() {
     private fun dpToPx(dp: Int): Int {
         return (dp * resources.displayMetrics.density).toInt()
     }
-
 
     private fun applyTheme() {
         val prefs = PreferencesManager(this)
