@@ -37,7 +37,7 @@ Navigation Component, Material Components, Konfetti.
 
 ## Распространение
 
-- APK публикуется в [Releases](https://github.com/JohnyRico2022/Your-upgrade/releases/tag/v1.2.0)
+- Все APK публикуются в [Releases](https://github.com/JohnyRico2022/Your-upgrade/releases)
 
 
 ## Лицензия
